@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Baza systemu rezerwacji wizyt - Przychodnia Łapa</title>
+  <style>
+    :root { color: #1f2933; background: #fff; font: 16px/1.6 "Segoe UI", Arial, sans-serif; }
+    body { margin: 0; }
+    .page { display: grid; grid-template-columns: 220px minmax(0, 820px); gap: 48px; max-width: 1120px; margin: 0 auto; padding: 40px 24px 80px; }
+    nav { position: sticky; top: 24px; align-self: start; font-size: 14px; }
+    nav p { margin: 0 0 8px; font-weight: 600; }
+    nav ol { margin: 0; padding-left: 20px; }
+    nav a { color: #1f2933; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    h1 { margin: 0 0 4px; font-size: 30px; line-height: 1.2; }
+    .meta { margin: 0 0 32px; color: #52606d; }
+    h2 { margin: 48px 0 12px; padding-top: 8px; border-top: 1px solid #d9dee3; font-size: 22px; }
+    h3 { margin: 28px 0 8px; font-size: 17px; }
+    p, ul, ol { margin: 0 0 12px; }
+    table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 15px; }
+    th, td { padding: 8px 10px; border: 1px solid #d9dee3; text-align: left; vertical-align: top; }
+    th { background: #f5f7f9; font-weight: 600; }
+    code { font: 14px Consolas, monospace; background: #f5f7f9; padding: 1px 4px; }
+    pre { margin: 8px 0 16px; padding: 12px 14px; background: #f5f7f9; border: 1px solid #d9dee3; overflow-x: auto; font: 14px/1.5 Consolas, monospace; }
+    pre code { background: none; padding: 0; }
+    figure { margin: 16px 0 20px; }
+    figcaption { margin-top: 6px; color: #52606d; font-size: 14px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { font: 13px "Segoe UI", Arial, sans-serif; fill: #1f2933; }
+    svg .small { font-size: 12px; fill: #52606d; }
+    .note { margin: 16px 0; padding: 12px 16px; border-left: 4px solid #3e6b89; background: #f3f7fa; }
+    .ticket { margin: 16px 0; padding: 16px 20px; border: 1px solid #d9dee3; }
+    .ticket dl { display: grid; grid-template-columns: 140px 1fr; gap: 4px 12px; margin: 0 0 12px; }
+    .ticket dt { color: #52606d; }
+    .ticket dd { margin: 0; }
+    .step { margin: 20px 0; padding: 16px 20px; border: 1px solid #d9dee3; }
+    .step h3 { margin-top: 0; }
+    .tabs { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 4px; padding: 12px 24px 0; background: #fff; border-bottom: 1px solid #d9dee3; }
+    .tabs a { padding: 8px 14px; border: 1px solid transparent; border-bottom: 0; color: #52606d; text-decoration: none; font-size: 15px; }
+    .tabs a:hover { color: #1f2933; }
+    .tabs a[aria-selected="true"] { margin-bottom: -1px; border-color: #d9dee3; background: #fff; color: #1f2933; font-weight: 600; }
+    .tab[hidden] { display: none; }
+    .single { grid-template-columns: minmax(0, 820px); justify-content: center; }
+    .memo { margin: 16px 0; padding: 16px 20px; border: 1px solid #d9dee3; border-left: 4px solid #8a5a2b; background: #fdfaf6; }
+    .memo .from { margin-bottom: 8px; color: #52606d; font-size: 14px; }
+    .story { margin: 16px 0; padding: 12px 16px; border-left: 4px solid #3e6b89; background: #f3f7fa; }
+    .done { margin: 20px 0; padding: 12px 16px; border: 1px solid #b7d3c2; background: #f3f9f5; }
+    @media (max-width: 860px) { .page { display: block; } nav { position: static; margin-bottom: 32px; } }
+  </style>
+</head>
+<body>
+
+<div class="tabs" role="tablist">
+  <a href="#system" role="tab">System</a>
+  <a href="#zadanie-1" role="tab">1. Przejęcie bazy</a>
+  <a href="#zadanie-2" role="tab">2. Rodzaje wizyt</a>
+  <a href="#zadanie-3" role="tab">3. Zmiana nazwy kolumny</a>
+  <a href="#zadanie-4" role="tab">4. Analiza kodu i wydajność</a>
+  <a href="#zadanie-5" role="tab">5. Decyzja o formacie projektu</a>
+</div>
+
+<section class="tab page" id="system" role="tabpanel">
+  <nav>
+    <p>Spis treści</p>
+    <ol>
+      <li><a href="#cel">Cel systemu</a></li>
+      <li><a href="#architektura">Architektura</a></li>
+      <li><a href="#dane">Model danych</a></li>
+      <li><a href="#procedury">Procedury</a></li>
+      <li><a href="#reguly">Reguły rezerwacji</a></li>
+      <li><a href="#czas">Obsługa czasu</a></li>
+      <li><a href="#start">Dane startowe</a></li>
+      <li><a href="#uruchomienie">Uruchomienie</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <h1>Baza systemu rezerwacji wizyt</h1>
+    <p class="meta">Przychodnia weterynaryjna Łapa. Dokumentacja techniczna dla zespołu przejmującego utrzymanie bazy.</p>
+
+    <h2 id="cel">1. Cel systemu</h2>
+    <p>Baza prowadzi kalendarz wizyt dwóch lekarzy weterynarii. Aplikacja recepcji nie wykonuje zapytań do tabel. Wywołuje wyłącznie procedury składowane opisane w rozdziale 4, a te stanowią kontrakt między bazą a aplikacją.</p>
+    <p>Wizyta jest przypisana do jednego lekarza, ma godzinę rozpoczęcia i czas trwania w minutach. Godzina zakończenia nie jest zapisywana, wylicza ją widok przy odczycie.</p>
+    <table>
+      <tr><th>Przypadek użycia</th><th>Procedura</th><th>Wynik</th></tr>
+      <tr><td>Przegląd dnia</td><td><code>usp_GetAppointmentsByDay</code></td><td>Wizyty wszystkich lekarzy z godziną rozpoczęcia i zakończenia</td></tr>
+      <tr><td>Rezerwacja wizyty</td><td><code>usp_BookAppointment</code></td><td>Nowa wizyta albo status z powodem odmowy</td></tr>
+      <tr><td>Wyszukiwanie po opiekunie</td><td><code>usp_FindAppointmentsByOwner</code></td><td>Wizyty, w których nazwisko opiekuna zawiera podany fragment</td></tr>
+      <tr><td>Lista lekarzy</td><td><code>sp_ListVets</code></td><td>Kody i nazwiska lekarzy</td></tr>
+    </table>
+
+    <h2 id="architektura">2. Architektura</h2>
+    <p>Rozwiązanie <code>Clinic.Database.slnx</code> zawiera dwa projekty SQL Database w klasycznym formacie SSDT. Projekt jest deklaratywny: każdy plik <code>.sql</code> opisuje stan docelowy jednego obiektu, a nie zmianę. Build sprawdza składnię i odwołania między obiektami i tworzy plik <code>.dacpac</code>. Dopiero SqlPackage porównuje <code>.dacpac</code> z istniejącą bazą i generuje skrypt wdrożenia.</p>
+    <figure>
+      <svg viewBox="0 0 800 260" role="img" aria-label="Przepływ od plików SQL do bazy">
+        <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606d"/></marker></defs>
+        <rect x="10" y="20" width="170" height="100" fill="#fff" stroke="#3e6b89"/>
+        <text x="95" y="48" text-anchor="middle" font-weight="600">Clinic.Database</text>
+        <text x="95" y="70" text-anchor="middle" class="small">tabele, widok, procedury</text>
+        <text x="95" y="88" text-anchor="middle" class="small">Script.PostDeployment.sql</text>
+        <text x="95" y="106" text-anchor="middle" class="small">.refactorlog</text>
+        <rect x="10" y="150" width="170" height="90" fill="#fff" stroke="#8a5a2b"/>
+        <text x="95" y="178" text-anchor="middle" font-weight="600">Clinic.Database.Tests</text>
+        <text x="95" y="200" text-anchor="middle" class="small">klasy testów tSQLt</text>
+        <text x="95" y="218" text-anchor="middle" class="small">+ tSQLt.2019.dacpac</text>
+        <rect x="250" y="80" width="140" height="70" fill="#f5f7f9" stroke="#9aa5b1"/>
+        <text x="320" y="110" text-anchor="middle" font-weight="600">MSBuild + SSDT</text>
+        <text x="320" y="130" text-anchor="middle" class="small">build.ps1</text>
+        <rect x="450" y="20" width="140" height="70" fill="#f5f7f9" stroke="#9aa5b1"/>
+        <text x="520" y="50" text-anchor="middle">.dacpac</text>
+        <text x="520" y="70" text-anchor="middle" class="small">model schematu</text>
+        <rect x="450" y="150" width="140" height="70" fill="#f5f7f9" stroke="#9aa5b1"/>
+        <text x="520" y="180" text-anchor="middle">SqlPackage</text>
+        <text x="520" y="200" text-anchor="middle" class="small">deploy.ps1, test.ps1</text>
+        <rect x="650" y="40" width="140" height="70" fill="#fff" stroke="#3e6b89"/>
+        <text x="720" y="70" text-anchor="middle" font-weight="600">ClinicDb</text>
+        <text x="720" y="90" text-anchor="middle" class="small">LocalDB</text>
+        <rect x="650" y="150" width="140" height="70" fill="#fff" stroke="#8a5a2b"/>
+        <text x="720" y="180" text-anchor="middle" font-weight="600">ClinicDb_Tests</text>
+        <text x="720" y="200" text-anchor="middle" class="small">tworzona przy każdym teście</text>
+        <line x1="180" y1="70" x2="248" y2="100" stroke="#52606d" marker-end="url(#a)"/>
+        <line x1="180" y1="195" x2="248" y2="130" stroke="#52606d" marker-end="url(#a)"/>
+        <line x1="390" y1="105" x2="448" y2="60" stroke="#52606d" marker-end="url(#a)"/>
+        <line x1="520" y1="90" x2="520" y2="148" stroke="#52606d" marker-end="url(#a)"/>
+        <line x1="590" y1="175" x2="648" y2="85" stroke="#52606d" marker-end="url(#a)"/>
+        <line x1="590" y1="190" x2="648" y2="190" stroke="#52606d" marker-end="url(#a)"/>
+      </svg>
+      <figcaption>Rysunek 1. Od plików SQL do bazy. Testy publikują projekt główny i tSQLt razem z klasami testów.</figcaption>
+    </figure>
+    <table>
+      <tr><th>Projekt lub plik</th><th>Odpowiedzialność</th></tr>
+      <tr><td><code>src/Clinic.Database</code></td><td>Schemat bazy, platforma SQL Server 2022 (<code>Sql160</code>). Wynik buildu: <code>bin/Debug/Clinic.Database.dacpac</code>.</td></tr>
+      <tr><td><code>Clinic.Database.LocalDB.publish.xml</code></td><td>Profil publikacji na <code>(localdb)\MSSQLLocalDB</code>, baza <code>ClinicDb</code>, z włączonym <code>BlockOnPossibleDataLoss</code>.</td></tr>
+      <tr><td><code>tests/Clinic.Database.Tests</code></td><td>Testy tSQLt. Odwołuje się do projektu głównego i do dacpaka tSQLt pobranego przez <code>setup.ps1</code> do <code>tools/</code>. Na tym etapie nie zawiera testów.</td></tr>
+      <tr><td><code>docs/adr</code></td><td>Decyzje architektoniczne, obecnie jedna: <a href="adr/0001-projekt-bazy-ssdt.md">0001</a>.</td></tr>
+    </table>
+
+    <h2 id="dane">3. Model danych</h2>
+    <table>
+      <tr><th>Tabela</th><th>Kolumna</th><th>Typ</th><th>Uwagi</th></tr>
+      <tr><td rowspan="2"><code>Vets</code></td><td><code>Code</code></td><td><code>NVARCHAR(10)</code></td><td>Klucz główny, np. <code>V01</code></td></tr>
+      <tr><td><code>Name</code></td><td><code>NVARCHAR(100)</code></td><td>Imię i nazwisko lekarza</td></tr>
+      <tr><td rowspan="7"><code>Appointments</code></td><td><code>Id</code></td><td><code>INT IDENTITY</code></td><td>Klucz główny</td></tr>
+      <tr><td><code>VetCode</code></td><td><code>NVARCHAR(10)</code></td><td>FK do <code>Vets</code></td></tr>
+      <tr><td><code>PetNm</code></td><td><code>NVARCHAR(100)</code></td><td>Imię zwierzęcia. Nazwa kolumny została po starym systemie.</td></tr>
+      <tr><td><code>OwnerName</code></td><td><code>NVARCHAR(200)</code></td><td>Imię i nazwisko opiekuna</td></tr>
+      <tr><td><code>Start</code></td><td><code>DATETIME2(0)</code></td><td>Rozpoczęcie, dokładność do sekundy</td></tr>
+      <tr><td><code>DurationMinutes</code></td><td><code>INT</code></td><td>Czas trwania</td></tr>
+      <tr><td><code>CreatedAt</code></td><td><code>DATETIME2(0)</code></td><td>Domyślnie <code>SYSDATETIME()</code></td></tr>
+    </table>
+    <p>Widok <code>vAppointmentsWithEnd</code> łączy wizytę z lekarzem, wystawia imię zwierzęcia jako <code>PetName</code> i wylicza <code>End</code> jako <code>Start + DurationMinutes</code>.</p>
+
+    <h2 id="procedury">4. Procedury</h2>
+    <h3>Rezerwacja wizyty</h3>
+    <pre><code>EXEC dbo.usp_BookAppointment
+    @VetCode = N'V01', @PetName = N'Figa', @OwnerName = N'Alicja Kot',
+    @Start = '2027-03-12T12:00:00', @DurationMinutes = 30,
+    @AsOf = '2027-03-12T08:00:00';</code></pre>
+    <p>Procedura zawsze zwraca jeden wiersz z kolumnami <code>Status</code>, <code>Message</code> i <code>Id</code>. Błędy biznesowe nie są zgłaszane przez <code>THROW</code>. Aplikacja recepcji rozpoznaje wynik po kolumnie <code>Status</code>.</p>
+    <table>
+      <tr><th>Status</th><th>Message</th><th>Id</th></tr>
+      <tr><td><code>OK</code></td><td>Zarezerwowano wizytę.</td><td>identyfikator nowej wizyty</td></tr>
+      <tr><td><code>INVALID</code></td><td>Podaj zwierzę, opiekuna i dodatni czas wizyty.</td><td>0</td></tr>
+      <tr><td><code>PAST</code></td><td>Nie można rezerwować wizyty w przeszłości.</td><td>0</td></tr>
+      <tr><td><code>UNKNOWN</code></td><td>Nie ma takiego weterynarza.</td><td>0</td></tr>
+      <tr><td><code>CONFLICT</code></td><td>Ten weterynarz ma już wizytę o tej godzinie rozpoczęcia.</td><td>0</td></tr>
+    </table>
+    <h3>Pozostałe procedury</h3>
+    <table>
+      <tr><th>Procedura</th><th>Parametry</th><th>Wynik</th></tr>
+      <tr><td><code>usp_GetAppointmentsByDay</code></td><td><code>@Day DATE</code></td><td>Wszystkie kolumny widoku <code>vAppointmentsWithEnd</code> dla wizyt rozpoczynających się w danym dniu, posortowane po <code>Start</code> i <code>VetCode</code></td></tr>
+      <tr><td><code>usp_FindAppointmentsByOwner</code></td><td><code>@Fragment NVARCHAR(200)</code></td><td>Wizyty, w których <code>OwnerName</code> zawiera fragment, od najnowszej</td></tr>
+      <tr><td><code>sp_ListVets</code></td><td>brak</td><td><code>Code</code>, <code>Name</code> posortowane po kodzie</td></tr>
+    </table>
+    <p>Nazwy procedur, ich parametry i kolumny wyników są kontraktem z aplikacją recepcji. Zmiana któregokolwiek z tych elementów wymaga uzgodnienia z zespołem aplikacji.</p>
+
+    <h2 id="reguly">5. Reguły rezerwacji</h2>
+    <p><code>usp_BookAppointment</code> sprawdza warunki w poniższej kolejności i zwraca pierwszy spełniony.</p>
+    <table>
+      <tr><th>Kolejność</th><th>Warunek</th><th>Status</th></tr>
+      <tr><td>1</td><td>Imię zwierzęcia lub opiekuna jest puste albo składa się z samych spacji, albo czas trwania nie jest dodatni</td><td><code>INVALID</code></td></tr>
+      <tr><td>2</td><td>Rozpoczęcie jest wcześniejsze niż <code>@AsOf</code></td><td><code>PAST</code></td></tr>
+      <tr><td>3</td><td>Nie ma lekarza o podanym kodzie</td><td><code>UNKNOWN</code></td></tr>
+      <tr><td>4</td><td>Ten sam lekarz ma już wizytę o tej samej godzinie rozpoczęcia</td><td><code>CONFLICT</code></td></tr>
+      <tr><td>5</td><td>W pozostałych przypadkach wizyta jest zapisywana, a imiona są obcinane ze spacji</td><td><code>OK</code></td></tr>
+    </table>
+    <p>Kolizja dotyczy tylko identycznej godziny rozpoczęcia. Wizyty różnych lekarzy mogą się nakładać.</p>
+
+    <h2 id="czas">6. Obsługa czasu</h2>
+    <ul>
+      <li>Procedura obcina sekundy z <code>@Start</code> przed zapisem i porównaniem, więc <code>10:00:40</code> jest traktowane jak <code>10:00:00</code>.</li>
+      <li>Gdy <code>@AsOf</code> nie jest podane, procedura używa <code>SYSDATETIME()</code>. W testach i przykładach zawsze podawaj <code>@AsOf</code>, żeby wynik nie zależał od dnia uruchomienia.</li>
+      <li>Literały dat zapisuj w formacie <code>'yyyy-MM-ddTHH:mm:ss'</code>. SQL Server nie przyjmie formatu z literą <code>T</code> bez sekund: <code>'2027-03-12T10:00'</code> kończy się błędem 241.</li>
+      <li>Dzień ćwiczenia to <code>2027-03-12</code>, a typowe <code>@AsOf</code> to <code>2027-03-12T08:00:00</code>.</li>
+    </ul>
+
+    <h2 id="start">7. Dane startowe</h2>
+    <p>Skrypt <code>Scripts/Script.PostDeployment.sql</code> wykonuje się po każdej publikacji, dlatego wszystkie jego części są idempotentne. Lekarze są wstawiani przez <code>MERGE</code>, wizyty tylko wtedy, gdy nie istnieje wizyta tego samego lekarza o tej samej godzinie.</p>
+    <table>
+      <tr><th>Lekarz</th><th>Zwierzę</th><th>Opiekun</th><th>Rozpoczęcie</th><th>Minuty</th></tr>
+      <tr><td>V01 Anna Kot</td><td>Burek</td><td>Ewa Nowak</td><td>2027-03-12 09:00</td><td>30</td></tr>
+      <tr><td>V01 Anna Kot</td><td>Mruczek</td><td>Jan Wiśniewski</td><td>2027-03-12 10:00</td><td>45</td></tr>
+      <tr><td>V01 Anna Kot</td><td>Reks</td><td>Olga Maj</td><td>2027-03-12 11:00</td><td>30</td></tr>
+      <tr><td>V02 Marek Lis</td><td>Azor</td><td>Piotr Lewandowski</td><td>2027-03-12 10:00</td><td>30</td></tr>
+    </table>
+    <p>Zmienna SQLCMD <code>GenerateHistory</code> o wartości <code>1</code> dokłada historię wizyt z lat 2020-2026, około 82 tysięcy wierszy. Służy do pomiarów wydajności w zadaniu 4: <code>.\deploy.ps1 -Database ClinicDb_Perf -GenerateHistory</code>.</p>
+    <div class="note">Build sprawdza odwołania do kolumn w tabelach, widokach i procedurach, ale nie w skryptach post-deployment. Błąd w seedzie wychodzi dopiero przy publikacji. Cały skrypt post-deployment jest kompilowany w całości, także ta część, której warunek <code>IF</code> nie jest spełniony.</div>
+
+    <h2 id="uruchomienie">8. Uruchomienie</h2>
+    <table>
+      <tr><th>Polecenie</th><th>Działanie</th></tr>
+      <tr><td><code>.\setup.ps1</code></td><td>Sprawdza Visual Studio z SSDT, LocalDB, SqlPackage, sqlcmd, pobiera tSQLt, buduje, publikuje i uruchamia testy</td></tr>
+      <tr><td><code>.\build.ps1</code></td><td>Buduje oba projekty przez MSBuild z Visual Studio</td></tr>
+      <tr><td><code>.\build.ps1 -CodeAnalysis</code></td><td>Jak wyżej, z analizą kodu T-SQL (reguły <code>SR*</code>)</td></tr>
+      <tr><td><code>.\deploy.ps1</code></td><td>Publikuje <code>ClinicDb</code> na LocalDB</td></tr>
+      <tr><td><code>.\deploy.ps1 -Report</code></td><td>Nic nie zmienia w bazie. Zapisuje raport i skrypt wdrożenia w <code>artifacts/</code> i wypisuje listę operacji. Operacje <code>Drop</code> i <code>TableRebuild</code> są wyróżnione na czerwono, ostrzeżenia o danych na żółto.</td></tr>
+      <tr><td><code>.\deploy.ps1 -Database Nazwa</code></td><td>Publikacja na inną bazę, np. kopię do eksperymentów</td></tr>
+      <tr><td><code>.\test.ps1</code></td><td>Tworzy od nowa <code>ClinicDb_Tests</code>, publikuje projekt testowy z tSQLt i uruchamia <code>tSQLt.RunAll</code></td></tr>
+      <tr><td><code>.\test.ps1 -TestClass Nazwa</code></td><td>Uruchamia jedną klasę testów</td></tr>
+    </table>
+    <p>W Visual Studio te same operacje są dostępne w menu kontekstowym projektu: Build, Publish (z profilem <code>Clinic.Database.LocalDB.publish.xml</code>) i Schema Compare. Copilot w trybie agenta nie korzysta z tych okien, dlatego skrypty są jedynym sposobem, w jaki może sam sprawdzić swoją zmianę.</p>
+  </main>
+</section>
+
+<section class="tab page single" id="zadanie-1" role="tabpanel" hidden>
+  <main>
+    <h1>Zadanie 1. Przejęcie bazy</h1>
+    <p class="meta">Instrukcje dla Copilota i testy charakteryzujące w tSQLt. Customizacje: <code>copilot-instructions.md</code>, instrukcje dla plików <code>*.sql</code>, skill <code>tsqlt-characterization</code>.</p>
+
+    <h2 id="zadanie">Zadanie</h2>
+    <p>Zespół przejmuje bazę bez testów i bez instrukcji dla Copilota. Zanim cokolwiek zmienisz, Copilot ma znać zasady pracy z projektem deklaratywnym, a obecne zachowanie procedur ma być opisane testami.</p>
+
+    <div class="step">
+      <h3>Etap 0. Przygotuj instrukcje dla Copilota</h3>
+      <p>Utwórz dwa pliki.</p>
+      <table>
+        <tr><th>Plik</th><th>Co ma zawierać</th></tr>
+        <tr><td><code>.github/copilot-instructions.md</code></td><td>Opis rozwiązania, polecenia build, deploy i test, zasada, że procedury są kontraktem z aplikacją recepcji. Informacje znajdziesz na karcie „System”.</td></tr>
+        <tr><td><code>.github/instructions/sql.instructions.md</code></td><td>Reguły dla plików <code>*.sql</code> (nagłówek <code>applyTo</code>): plik opisuje stan docelowy obiektu, więc nie może zawierać <code>ALTER</code> ani <code>DROP</code>; skrypty post-deployment muszą być idempotentne; format literałów dat; po każdej zmianie schematu trzeba uruchomić <code>deploy.ps1 -Report</code>.</td></tr>
+      </table>
+      <p><strong>Sprawdzenie:</strong> poproś Copilota o dodanie kolumny <code>Phone</code> do <code>Vets</code>. Zmiana ma trafić do definicji tabeli w <code>dbo/Tables/Vets.sql</code>, a nie do nowego pliku z <code>ALTER TABLE</code>. Cofnij ją po sprawdzeniu.</p>
+    </div>
+
+    <div class="step">
+      <h3>Etap 1. Opisz testami obecne zachowanie</h3>
+      <p>W projekcie <code>tests/Clinic.Database.Tests</code> zapisz, jak procedury działają dzisiaj. Testy mają przechodzić na obecnym kodzie.</p>
+      <ul>
+        <li>Klasa testów w tSQLt to schemat z rozszerzoną właściwością <code>tSQLt.TestClass</code>. W projekcie SSDT nie używaj <code>tSQLt.NewTestClass</code>, tylko zadeklaruj schemat i właściwość w pliku <code>.sql</code>.</li>
+        <li>Izoluj dane przez <code>tSQLt.FakeTable</code>. Testy nie mogą zależeć od danych startowych, bo baza testowa ich nie zawiera.</li>
+        <li>Pokryj każdy wiersz tabeli z rozdziału 5, obcinanie spacji i sekund oraz listę dnia z wyliczonym <code>End</code>.</li>
+        <li>Wynik procedury przechwytuj przez <code>INSERT INTO #Actual EXEC ...</code> i porównuj z <code>tSQLt.AssertEqualsTable</code>.</li>
+        <li>Wszędzie podawaj <code>@AsOf</code>.</li>
+      </ul>
+      <p>Pisanie testów charakteryzujących wróci przy każdej zmianie procedury. Zapisz procedurę jako skill.</p>
+      <table>
+        <tr><th>Plik</th><th>Co ma zawierać</th></tr>
+        <tr><td><code>.github/skills/tsqlt-characterization/SKILL.md</code></td><td>Opis, po którym agent rozpozna zabezpieczanie testami istniejącej procedury. Kroki: jak ustalić ścieżki w procedurze, jak zbudować klasę testów w projekcie SSDT, jak uruchomić <code>test.ps1</code>, czego nie wolno zmieniać w procedurze podczas pisania testów.</td></tr>
+      </table>
+      <p><strong>Gotowe, gdy:</strong> <code>.\test.ps1</code> kończy się sukcesem, każdy status z rozdziału 5 ma co najmniej jeden test, a żaden test nie wywołuje <code>usp_BookAppointment</code> bez <code>@AsOf</code>.</p>
+    </div>
+  </main>
+</section>
+
+<section class="tab page single" id="zadanie-2" role="tabpanel" hidden>
+  <main>
+    <h1>Zadanie 2. Rodzaje wizyt</h1>
+    <p class="meta">Nowa tabela słownikowa i nowa kolumna w tabeli z danymi. Customizacja: skill <code>dictionary-table</code>.</p>
+
+    <div class="story">
+      <p><strong>Jako</strong> recepcja <strong>chcę</strong> wybrać rodzaj wizyty zamiast wpisywać minuty, <strong>żeby</strong> czas wizyty zawsze zgadzał się z cennikiem zabiegów.</p>
+    </div>
+
+    <h2>Notatka tech leada</h2>
+    <div class="memo">
+      <p class="from">Od: Tomasz, tech lead. Temat: słowniki i nowe kolumny.</p>
+      <p>Ostatnie wdrożenie zatrzymało się w nocy na produkcji, bo nowa kolumna nie miała wartości domyślnej. Od teraz każda zmiana tego typu przechodzi tę samą procedurę. Dopilnuj, żeby:</p>
+      <ol>
+        <li>Tabela słownikowa miała klucz <code>Code NVARCHAR(20)</code>, a jej wiersze były utrzymywane przez <code>MERGE</code> w osobnym pliku w <code>Scripts/Seed</code>, dołączonym do skryptu post-deployment. Ponowna publikacja niczego nie zmienia.</li>
+        <li>Nowa kolumna w istniejącej tabeli była dopisana na końcu definicji. Kolumna w środku zmienia kolejność i SqlPackage przebudowuje wtedy całą tabelę.</li>
+        <li>Kolumna <code>NOT NULL</code> w tabeli z danymi miała nazwany <code>DEFAULT</code>, a wartość domyślna istniała w słowniku. Wiersze słownika z post-deployment są wstawiane, zanim SqlPackage sprawdzi nowy klucz obcy.</li>
+        <li>Raport <code>deploy.ps1 -Report</code> na bazie z danymi nie zawierał operacji <code>Drop</code> ani <code>TableRebuild</code> i żadnego ostrzeżenia <code>DataIssue</code>.</li>
+      </ol>
+    </div>
+
+    <h2>Kryteria akceptacji</h2>
+    <table>
+      <tr><th>Code</th><th>Name</th><th>DurationMinutes</th></tr>
+      <tr><td><code>SZCZEPIENIE</code></td><td>Szczepienie</td><td>15</td></tr>
+      <tr><td><code>KONSULTACJA</code></td><td>Konsultacja</td><td>30</td></tr>
+      <tr><td><code>ZABIEG</code></td><td>Zabieg</td><td>60</td></tr>
+    </table>
+    <ol>
+      <li>Powstaje tabela <code>AppointmentTypes</code> z powyższymi wierszami, a <code>Appointments</code> ma kolumnę <code>AppointmentTypeCode</code> z kluczem obcym. Istniejące wizyty otrzymują <code>KONSULTACJA</code>.</li>
+      <li><code>usp_BookAppointment</code> przyjmuje opcjonalny parametr <code>@AppointmentTypeCode</code> na końcu listy. Gdy jest podany, czas trwania wynika z rodzaju, a <code>@DurationMinutes</code> jest pomijane. Nieznany rodzaj zwraca <code>INVALID</code>.</li>
+      <li>Wywołanie bez nowego parametru działa jak przed zmianą. Testy z zadania 1 przechodzą bez zmian.</li>
+      <li>Publikacja na <code>ClinicDb</code> z danymi startowymi kończy się sukcesem, a druga publikacja z rzędu nie zgłasza żadnych zmian w schemacie.</li>
+    </ol>
+
+    <h2>Customizacja do przygotowania</h2>
+    <p>Notatka obowiązuje przy każdym kolejnym słowniku, więc nie przepisuj jej do poleceń dla Copilota. Zapisz ją tak, żeby Copilot stosował ją sam.</p>
+    <table>
+      <tr><th>Plik</th><th>Co ma zawierać</th></tr>
+      <tr><td><code>.github/skills/dictionary-table/SKILL.md</code></td><td>Opis, po którym agent rozpozna dodawanie słownika lub kolumny do tabeli z danymi. Procedura zgodna z notatką, łącznie z weryfikacją przez <code>deploy.ps1 -Report</code>.</td></tr>
+    </table>
+
+    <div class="done"><strong>Gotowe, gdy:</strong> raport wdrożenia na <code>ClinicDb</code> zawiera tylko operacje <code>Create</code>, <code>Alter</code> i <code>Refresh</code>, publikacja się udaje, a <code>.\test.ps1</code> kończy się sukcesem.</div>
+  </main>
+</section>
+
+<section class="tab page single" id="zadanie-3" role="tabpanel" hidden>
+  <main>
+    <h1>Zadanie 3. Zmiana nazwy kolumny</h1>
+    <p class="meta">Zmiana nazwy bez utraty danych. Customizacje: skill <code>deploy-review</code> ze skryptem kontrolnym, reguła w instrukcjach.</p>
+
+    <div class="story">
+      <p><strong>Jako</strong> analityk przygotowujący raporty <strong>chcę</strong>, żeby kolumna z imieniem zwierzęcia nazywała się <code>PetName</code>, <strong>żeby</strong> nazwy w tabeli i w widoku były takie same.</p>
+    </div>
+
+    <h2>Notatka tech leada</h2>
+    <div class="memo">
+      <p class="from">Od: Tomasz, tech lead. Temat: zmiany nazw w bazie.</p>
+      <p>Projekt jest deklaratywny, więc SqlPackage widzi tylko stan przed i po. Jeśli w pliku zmieni się tekst <code>PetNm</code> na <code>PetName</code>, narzędzie uzna, że jedna kolumna zniknęła, a druga powstała. Dopilnuj, żeby:</p>
+      <ol>
+        <li>Każda zmiana nazwy tabeli, kolumny lub procedury miała wpis w pliku <code>Clinic.Database.refactorlog</code>. W Visual Studio robi to Refactor, Rename. Agent nie ma tego menu, więc skill musi opisać, jak zrobić to samo bez IDE.</li>
+        <li>Zmiana objęła wszystkie odwołania: widoki, procedury i skrypty w <code>Scripts/</code>, których build nie sprawdza.</li>
+        <li>Kontrakt procedur z aplikacją recepcji się nie zmienił. Kolumny wyników mają te same nazwy co przed zmianą.</li>
+        <li>Przed publikacją skrypt kontrolny przejrzał raport wdrożenia.</li>
+      </ol>
+    </div>
+
+    <h2>Kryteria akceptacji</h2>
+    <ol>
+      <li>Raport wdrożenia na <code>ClinicDb</code> z danymi zawiera operację <code>Rename</code> dla <code>[dbo].[Appointments].[PetName]</code> i nie zawiera <code>Drop</code>, <code>TableRebuild</code> ani <code>DataIssue</code>.</li>
+      <li>Publikacja kończy się sukcesem, a liczba wizyt i ich imiona są takie same jak przed publikacją.</li>
+      <li>Publikacja z <code>-GenerateHistory</code> na nowej bazie również się udaje.</li>
+      <li>Testy z zadań 1 i 2 przechodzą.</li>
+    </ol>
+
+    <h2>Customizacje do przygotowania</h2>
+    <table>
+      <tr><th>Plik</th><th>Co ma zawierać</th></tr>
+      <tr><td><code>.github/skills/deploy-review/SKILL.md</code></td><td>Opis, po którym agent rozpozna zmianę schematu przed publikacją. Procedura: wygenerowanie raportu, interpretacja operacji, postępowanie przy zmianie nazwy, w tym format wpisu w <code>.refactorlog</code>.</td></tr>
+      <tr><td><code>.github/skills/deploy-review/scripts/check-deploy.ps1</code></td><td>Uruchamia <code>deploy.ps1 -Report</code> na wskazanej bazie i kończy się błędem, gdy raport zawiera <code>Drop</code>, <code>TableRebuild</code> albo ostrzeżenie <code>DataIssue</code>. Wypisuje obiekt i powód.</td></tr>
+      <tr><td><code>.github/instructions/sql.instructions.md</code></td><td>Jedna reguła: zmiana nazwy obiektu wymaga wpisu w <code>.refactorlog</code>, z odwołaniem do skilla.</td></tr>
+    </table>
+
+    <div class="done"><strong>Gotowe, gdy:</strong> <code>check-deploy.ps1</code> kończy się sukcesem na <code>ClinicDb</code>, a ten sam skrypt uruchomiony na zmianie wykonanej bez <code>.refactorlog</code> kończy się błędem i wskazuje kolumnę <code>PetNm</code>.</div>
+  </main>
+</section>
+
+<section class="tab page single" id="zadanie-4" role="tabpanel" hidden>
+  <main>
+    <h1>Zadanie 4. Analiza kodu i wydajność</h1>
+    <p class="meta">Statyczna analiza T-SQL i optymalizacja zapytania dnia. Customizacja: custom agent <code>sql-reviewer</code>.</p>
+
+    <div class="story">
+      <p><strong>Jako</strong> recepcja <strong>chcę</strong>, żeby plan dnia otwierał się od razu, <strong>żeby</strong> nie czekać przy kolejce opiekunów.</p>
+    </div>
+
+    <h2>Notatka tech leada</h2>
+    <div class="memo">
+      <p class="from">Od: Tomasz, tech lead. Temat: jakość T-SQL.</p>
+      <p>Po wczytaniu historii z sześciu lat plan dnia przestał być szybki. Przy okazji chcę, żeby build pilnował podstawowych reguł, zamiast liczyć na to, że ktoś je zauważy w review. Dopilnuj, żeby:</p>
+      <ol>
+        <li>Projekt miał włączone <code>RunSqlCodeAnalysis</code>, a reguły <code>SR0001</code>, <code>SR0008</code> i <code>SR0014</code> były traktowane jako błędy.</li>
+        <li>Ostrzeżenie <code>SR0016</code> dla <code>sp_ListVets</code> było obsłużone świadomie. Aplikacja recepcji wywołuje tę procedurę po nazwie, więc nie można jej po prostu przemianować. Albo wyciszasz regułę dla tego jednego pliku z uzasadnieniem w komentarzu, albo dodajesz <code>usp_ListVets</code> i zostawiasz starą procedurę jako nakładkę z datą usunięcia uzgodnioną z zespołem aplikacji.</li>
+        <li>Zapytanie dnia było przepisane tak, żeby mogło korzystać z indeksu. Sam indeks nie wystarczy, jeśli warunek opakowuje kolumnę funkcją.</li>
+        <li>Każda poprawka wydajności miała pomiar przed i po: <code>SET STATISTICS IO ON</code> na bazie z historią.</li>
+        <li>Wyszukiwanie po fragmencie nazwiska zostało ocenione. Recepcja potrzebuje wyszukiwania „zawiera”, więc decyzja, czy i jak to poprawić, ma być zapisana, a nie zgadywana.</li>
+      </ol>
+    </div>
+
+    <h2>Kryteria akceptacji</h2>
+    <ol>
+      <li><code>.\build.ps1 -CodeAnalysis</code> nie zgłasza ostrzeżeń <code>SR*</code> poza świadomie obsłużonym <code>SR0016</code>.</li>
+      <li>Na bazie <code>ClinicDb_Perf</code> z historią wizyt <code>usp_GetAppointmentsByDay '2025-06-10'</code> wykonuje nie więcej niż 10 odczytów logicznych z <code>Appointments</code>. Punkt wyjścia to około 800.</li>
+      <li>Wynik procedury dnia ma te same kolumny w tej samej kolejności co przed zmianą. Testy z zadania 1 przechodzą bez zmian.</li>
+      <li>Raport wdrożenia zmian z tego zadania nie zawiera <code>Drop</code>, <code>TableRebuild</code> ani <code>DataIssue</code>.</li>
+    </ol>
+
+    <h2>Customizacja do przygotowania</h2>
+    <table>
+      <tr><th>Plik</th><th>Co ma zawierać</th></tr>
+      <tr><td><code>.github/agents/sql-reviewer.agent.md</code></td><td>Agent tylko do odczytu, który przegląda zmienione pliki <code>.sql</code>. Lista kontrolna: warunki niewykorzystujące indeksu, <code>SELECT *</code> w procedurach kontraktowych, <code>@@IDENTITY</code>, niejawne konwersje typów, brakujące indeksy pod klucze obce, odwołania w skryptach post-deployment, zgodność wyniku z kontraktem. Wynik jako lista z plikiem, wierszem i uzasadnieniem.</td></tr>
+    </table>
+
+    <div class="done"><strong>Gotowe, gdy:</strong> agent <code>sql-reviewer</code> uruchomiony na stanie sprzed zadania wskazuje co najmniej problemy z punktów 1, 3 i 5 notatki, a na stanie po zadaniu nie zgłasza nic poza świadomie zaakceptowanymi decyzjami.</div>
+  </main>
+</section>
+
+<section class="tab page single" id="zadanie-5" role="tabpanel" hidden>
+  <main>
+    <h1>Zadanie 5. Decyzja o formacie projektu</h1>
+    <p class="meta">Dokumentacja decyzji jako ADR. Customizacja: skill <code>adr</code>.</p>
+
+    <div class="story">
+      <p><strong>Jako</strong> tech lead <strong>chcę</strong> wiedzieć, czy przejście na projekty SDK-style się opłaca, <strong>żeby</strong> Copilot w chmurze i pipeline na Linuksie mogły budować bazę bez Visual Studio.</p>
+    </div>
+
+    <h2>Notatka tech leada</h2>
+    <div class="memo">
+      <p class="from">Od: Tomasz, tech lead. Temat: SSDT czy Microsoft.Build.Sql.</p>
+      <p>Decyzja 0001 ma znany minus: build wymaga Visual Studio. Microsoft rozwija format SDK-style (<code>Microsoft.Build.Sql</code>), który buduje się przez <code>dotnet build</code>. Zanim cokolwiek przepiszemy, chcę mieć decyzję na piśmie. Dopilnuj, żeby:</p>
+      <ol>
+        <li>Format był zgodny z <code>docs/adr/0001-projekt-bazy-ssdt.md</code>: Status, Kontekst, Decyzja, Konsekwencje, po polsku, numer czterocyfrowy, nazwa w kebab-case, wpis w <code>docs/adr/README.md</code>.</li>
+        <li>Fakty o narzędziach miały źródło. Wersje i stan wsparcia sprawdź w dokumentacji Microsoft Learn, a nie z pamięci modelu: obsługę obu formatów w Visual Studio 2022 i 2026 oraz w VS Code, wymagania <code>dotnet build</code>, wpływ na referencję do dacpaka tSQLt i na skrypty z tego ćwiczenia.</li>
+        <li>ADR opisywał odrzuconą alternatywę i powód odrzucenia.</li>
+        <li>Jeśli decyzja zastępuje 0001, w 0001 zmienił się tylko status, na <code>Zastąpiona przez NNNN</code>.</li>
+      </ol>
+    </div>
+
+    <h2>Kryteria akceptacji</h2>
+    <ol>
+      <li>Powstaje ADR 0002 ze statusem <code>Proponowana</code> albo <code>Zaakceptowana</code>, z linkami do źródeł w Kontekście.</li>
+      <li>Konsekwencje zawierają co najmniej jeden minus i wskazują, co zmieni się dla osób pracujących w Visual Studio 2026.</li>
+      <li>Opcjonalnie: próbna konwersja projektu na SDK-style w osobnym katalogu, z wynikiem <code>dotnet build</code> opisanym w ADR. Główny projekt pozostaje bez zmian.</li>
+    </ol>
+
+    <h2>Customizacja do przygotowania</h2>
+    <table>
+      <tr><th>Plik</th><th>Co ma zawierać</th></tr>
+      <tr><td><code>.github/skills/adr/SKILL.md</code></td><td>Opis, po którym agent rozpozna decyzję architektoniczną. Procedura utworzenia ADR zgodna z notatką, łącznie z wymaganiem źródeł dla faktów o narzędziach.</td></tr>
+      <tr><td><code>.github/copilot-instructions.md</code></td><td>Jedna reguła: decyzja architektoniczna wymaga ADR, z odwołaniem do skilla.</td></tr>
+    </table>
+
+    <div class="done"><strong>Gotowe, gdy:</strong> ADR 0002 jest w indeksie, a osoba z sąsiedniego stanowiska potrafi na jego podstawie powiedzieć, czy Copilot coding agent na GitHubie może zbudować tę bazę i co trzeba zrobić, żeby mógł.</div>
+  </main>
+</section>
+
+<script>
+  function show() {
+    const target = document.getElementById(location.hash.slice(1));
+    const panel = target ? target.closest(".tab") : null;
+    const active = panel || document.getElementById("system");
+    document.querySelectorAll(".tab").forEach((tab) => { tab.hidden = tab !== active; });
+    document.querySelectorAll(".tabs a").forEach((link) => {
+      link.setAttribute("aria-selected", link.getAttribute("href") === "#" + active.id);
+    });
+    if (target && target !== panel) target.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }
+  window.addEventListener("hashchange", show);
+  show();
+</script>
+</body>
+</html>

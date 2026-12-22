@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="src\Clinic.Database\Clinic.Database.sqlproj" Id="9cd98ab5-e214-4c14-afd2-5c0f51a21577">
+    <Build />
+  </Project>
+  <Project Path="tests\Clinic.Database.Tests\Clinic.Database.Tests.sqlproj" Id="3562dac4-14be-422f-a7e0-f4afd5781e4c">
+    <Build />
+  </Project>
+</Solution>

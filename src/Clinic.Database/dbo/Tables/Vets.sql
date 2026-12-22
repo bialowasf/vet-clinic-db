@@ -1,0 +1,6 @@
+CREATE TABLE [dbo].[Vets]
+(
+    [Code] NVARCHAR(10) NOT NULL,
+    [Name] NVARCHAR(100) NOT NULL,
+    CONSTRAINT [PK_Vets] PRIMARY KEY CLUSTERED ([Code])
+);
